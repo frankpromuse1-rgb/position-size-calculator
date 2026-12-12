@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Position Size Calculator — Risk Plan Daily</title>
+<meta name="description" content="Free position size calculator from Risk Plan Daily. Check risk dollars, stop distance, and position size before every trade. Educational record-keeping only. Fictional examples only. Not financial advice.">
+<style>
+  :root {
+    --bg: #161210;
+    --panel: #29221b;
+    --panel-soft: #211a14;
+    --gold: #f5b841;
+    --gold-soft: #c9a45c;
+    --cream: #faf3e7;
+    --muted: #c7bba6;
+    --faint: #8d7f6c;
+    --teal: #35b89f;
+    --red: #ff6b6b;
+    --line: #3d3226;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+    padding: 0 16px 48px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  header { text-align: center; padding: 40px 0 8px; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold); font-weight: 700;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(30px, 6vw, 44px);
+    font-weight: 700; line-height: 1.15; margin: 10px 0 12px;
+  }
+  h1 em { color: var(--gold); font-style: italic; }
+  .lede { color: var(--muted); max-width: 560px; margin: 0 auto; font-size: 17px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 21px; margin-bottom: 4px;
+  }
+  .hint { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .field label small { font-weight: 400; color: var(--faint); }
+  .field input {
+    width: 100%; padding: 12px 14px; font-size: 17px;
+    background: var(--panel-soft); color: var(--cream);
+    border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  .field input:focus { border-color: var(--gold); }
+  .field input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+  .segmented { display: flex; gap: 8px; }
+  .segmented button {
+    flex: 1; padding: 12px; font-size: 16px; font-weight: 700; cursor: pointer;
+    background: var(--panel-soft); color: var(--muted);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  .segmented button.active { background: var(--gold); color: #161210; border-color: var(--gold); }
+
+  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--gold);
+  }
+  .btn-gold { background: var(--gold); color: #161210; }
+  .btn-ghost { background: transparent; color: var(--gold); }
+
+  .big { text-align: center; padding: 8px 0 4px; }
+  .big .value { font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 9vw, 56px); color: var(--gold); line-height: 1.1; }
+  .big .caption { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  .results { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-top: 20px; }
+  @media (max-width: 600px) { .results { grid-template-columns: 1fr; } }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px dashed var(--line); }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .v.gold { color: var(--gold); }
+  .row .v.teal { color: var(--teal); }
+  .row .v.red { color: var(--red); }
+
+  .status {
+    margin-top: 18px; padding: 13px 16px; border-radius: 10px;
+    font-weight: 600; font-size: 15px; text-align: center;
+  }
+  .status.ok { background: rgba(53, 184, 159, 0.14); color: var(--teal); border: 1px solid rgba(53, 184, 159, 0.45); }
+  .status.warn { background: rgba(245, 184, 65, 0.12); color: var(--gold); border: 1px solid rgba(245, 184, 65, 0.5); }
+  .status.err { background: rgba(255, 107, 107, 0.12); color: var(--red); border: 1px solid rgba(255, 107, 107, 0.5); }
+  .status .sub { display: block; font-weight: 400; font-size: 13px; margin-top: 3px; opacity: 0.85; }
+
+  /* Price ladder */
+  .ladder { position: relative; height: 300px; margin: 8px 6px 0; border-left: 2px solid var(--line); }
+  .ladder .mark {
+    position: absolute; left: 0; right: 0; transform: translateY(50%);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ladder .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-left: -7px; border: 2px solid var(--bg); }
+  .ladder .tag {
+    font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+    background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap;
+  }
+  .ladder .price { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ladder .rule { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); transform: translateY(50%); }
+  .ladder .rule.buffer { border-top: 2px dashed var(--gold); }
+
+  .howto ol { padding-left: 20px; color: var(--muted); }
+  .howto li { margin: 6px 0; }
+  .howto li b { color: var(--cream); }
+
+  footer { text-align: center; color: var(--faint); font-size: 13px; margin-top: 28px; line-height: 1.7; }
+  footer a { color: var(--gold-soft); }
+  .example-note {
+    background: var(--panel-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 16px; color: var(--muted); font-size: 14px; margin-top: 18px;
+  }
+  .example-note b { color: var(--cream); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Risk Plan Daily</div>
+    <h1>The 3 numbers<br>before <em>every trade</em></h1>
+    <p class="lede">A free position-size calculator. Check your risk dollars, your stop distance, and your size — before you enter, not after.</p>
+  </header>
+
+  <section class="card" aria-label="Calculator inputs">
+    <h2>Your trade</h2>
+    <p class="hint">Edit the numbers below. Everything updates as you type. The example values are fictional — replace them with your own.</p>
+
+    <div class="grid">
+      <div class="field">
+        <label>Direction</label>
+        <div class="segmented" role="group" aria-label="Direction">
+          <button type="button" id="dirLong" class="active">Long</button>
+          <button type="button" id="dirShort">Short</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="account">Account size ($) <small>— fictional example: 5,000</small></label>
+        <input id="account" type="number" min="0" step="any" value="5000" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="riskPct">Risk per trade (%) <small>— example: 1</small></label>
+        <input id="riskPct" type="number" min="0" max="100" step="any" value="1" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="entry">Entry price <small>— fictional example: 100</small></label>
+        <input id="entry" type="number" min="0" step="any" value="100" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="stop">Stop price <small>— fictional example: 98</small></label>
+        <input id="stop" type="number" min="0" step="any" value="98" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="dailyLimit">Daily loss limit ($) <small>— your fuse: 100</small></label>
+        <input id="dailyLimit" type="number" min="0" step="any" value="100" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="realized">Realized loss today ($) <small>— already lost, as a positive amount: 0</small></label>
+        <input id="realized" type="number" min="0" step="any" value="0" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-gold" id="loadExample">Load the fictional example</button>
+      <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Results">
+    <h2>Your 3 numbers</h2>
+    <p class="hint">Risk dollars, stop distance, position size — plus the lines that keep a bad day from becoming a blown one.</p>
+
+    <div class="big">
+      <div class="value" id="outSize">25.00 units</div>
+      <div class="caption">Position size</div>
+    </div>
+
+    <div class="results">
+      <div class="row"><span class="k">Risk amount</span><span class="v" id="outRisk">$50.00</span></div>
+      <div class="row"><span class="k">Stop distance</span><span class="v" id="outDist">$2.00</span></div>
+      <div class="row"><span class="k">Position value</span><span class="v" id="outValue">$2,500.00</span></div>
+      <div class="row"><span class="k">+1R target</span><span class="v" id="outR1">$102.00</span></div>
+      <div class="row"><span class="k">+2R target</span><span class="v" id="outR2">$104.00</span></div>
+      <div class="row"><span class="k">+3R target</span><span class="v" id="outR3">$106.00</span></div>
+      <div class="row"><span class="k">Daily-limit line (the fuse)</span><span class="v gold" id="outBuffer">$96.00</span></div>
+      <div class="row"><span class="k">Daily-loss buffer left</span><span class="v" id="outBufferLeft">$100.00</span></div>
+      <div class="row"><span class="k">Full-risk losses until daily limit</span><span class="v" id="outLosses">2</span></div>
+      <div class="row"><span class="k">Buffer check</span><span class="v teal" id="outCheck">Risk fits buffer</span></div>
+    </div>
+
+    <div class="status ok" id="statusBox">Ready. Check the 3 numbers before every trade.</div>
+  </section>
+
+  <section class="card" aria-label="Price ladder">
+    <h2>Where the lines sit</h2>
+    <p class="hint">Entry, stop, the +1R / +2R / +3R targets, and the daily-limit line — the price where a full position loses exactly your daily limit. That line is the fuse.</p>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <div class="example-note">
+    <b>Fictional example:</b> $5,000 account, 1% risk, entry 100, stop 98, daily limit $100, realized loss $0 &rarr; risk $50.00, stop distance $2.00, position size 25.00 units, position value $2,500.00, +1R $102.00, +2R $104.00, +3R $106.00, daily-limit line $96.00. The example is invented to show the math — it is not a recommendation.
+  </div>
+
+  <section class="card howto" aria-label="How to use">
+    <h2>How to use it</h2>
+    <ol>
+      <li><b>Enter your account size, risk %, direction, entry, and stop.</b></li>
+      <li><b>Check risk amount, stop distance, and position size</b> — and the daily-loss buffer left.</li>
+      <li><b>If entry and stop are the same,</b> position size stays blank until they differ. For a long, the stop sits below entry; for a short, above it.</li>
+      <li><b>Fees and funding are not included in position size here.</b> Record actual fees and funding after closing in your journal, so net results stay honest.</li>
+    </ol>
+  </section>
+
+  <footer>
+    Free Risk Plan Lite Calculator — Risk Plan Daily.<br>
+    Educational record-keeping only. Fictional examples only. Not financial advice, not trading signals, and not a promise of profit. Trading involves substantial risk of loss. Verify any firm rules on the firm&rsquo;s own site. Not affiliated with or endorsed by any trading firm or exchange.<br>
+    More free tools: <a href="https://beacons.ai/riskplandaily">beacons.ai/riskplandaily</a>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Core math (same as the free lite spreadsheet + the 3-Number Check indicator) ----
+  // risk$ = account x risk%; size = risk$ / stop distance (rounded DOWN to 4 decimals);
+  // value = size x entry; +1R/+2R/+3R = entry +/- 1x/2x/3x stop distance;
+  // buffer line = the price where a full position loses exactly the daily limit:
+  //   long:  entry - dailyLimit / size;   short: entry + dailyLimit / size.
+  // buffer left = max(dailyLimit - realizedLoss, 0);
+  // full-risk losses until limit = floor(buffer left / risk$).
+  function compute(inp) {
+    var account = inp.account, riskPct = inp.riskPct, entry = inp.entry,
+        stop = inp.stop, dailyLimit = inp.dailyLimit, realized = inp.realized,
+        isLong = inp.direction === "Long";
+
+    var riskDollars = account * riskPct / 100;
+    var stopDist = Math.abs(entry - stop);
+    var stopSet = stop > 0;
+    var stopValid = stopSet && stopDist > 0 &&
+      (isLong ? stop < entry : stop > entry);
+
+    var size = null, value = null, r1 = null, r2 = null, r3 = null, bufferPrice = null;
+    if (stopValid) {
+      // ROUNDDOWN to 4 decimals, like the spreadsheet.
+      size = Math.floor((riskDollars / stopDist) * 10000) / 10000;
+      value = size * entry;
+      r1 = isLong ? entry + stopDist : entry - stopDist;
+      r2 = isLong ? entry + 2 * stopDist : entry - 2 * stopDist;
+      r3 = isLong ? entry + 3 * stopDist : entry - 3 * stopDist;
+      if (dailyLimit > 0 && size > 0) {
+        var bp = isLong ? entry - dailyLimit / size : entry + dailyLimit / size;
+        bufferPrice = bp > 0 ? bp : null; // never drawn at $0 or below
+      }
+    }
+
+    var bufferLeft = Math.max(dailyLimit - realized, 0);
+    var losses = riskDollars > 0 ? Math.floor(bufferLeft / riskDollars) : 0;
+    var riskOverDaily = stopValid && riskDollars > dailyLimit;
+    var usesLeverage = stopValid && value !== null && value > account;
+
+    var status, statusKind;
+    if (account <= 0) {
+      status = "Set an account size above $0."; statusKind = "err";
+    } else if (riskPct <= 0) {
+      status = "Set a risk % above 0."; statusKind = "err";
+    } else if (!stopSet) {
+      status = "Set a stop price to see your size."; statusKind = "warn";
+    } else if (!stopValid) {
+      status = isLong
+        ? "Stop must be BELOW entry for a long."
+        : "Stop must be ABOVE entry for a short.";
+      statusKind = "err";
+    } else if (riskOverDaily) {
+      status = "Ready — but one loss risks more than your daily limit.";
+      statusKind = "warn";
+    } else if (usesLeverage) {
+      status = "Ready — position value is above your account (leverage).";
+      statusKind = "warn";
+    } else {
+      status = "Ready. Check the 3 numbers before every trade.";
+      statusKind = "ok";
+    }
+
+    var bufferCheck = !stopValid
+      ? "Enter different entry/stop"
+      : (riskDollars <= bufferLeft ? "Risk fits buffer" : "Risk exceeds buffer");
+
+    return {
+      riskDollars: riskDollars, stopDist: stopDist, stopValid: stopValid,
+      size: size, value: value, r1: r1, r2: r2, r3: r3,
+      bufferPrice: bufferPrice, bufferLeft: bufferLeft, losses: losses,
+      bufferCheck: bufferCheck, status: status, statusKind: statusKind,
+      riskOverDaily: riskOverDaily, usesLeverage: usesLeverage,
+      isLong: isLong, entry: entry, stop: stop
+    };
+  }
+
+  // ---- Formatting ----
+  function fmtMoney(x) {
+    if (x === null || x === undefined || isNaN(x)) return "--";
+    return "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtPrice(x) {
+    if (x === null || x === undefined || isNaN(x)) return "--";
+    return "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  }
+  function fmtUnits(x) {
+    if (x === null || x === undefined || isNaN(x)) return "--";
+    var s = x < 1
+      ? x.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+      : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return s + " units";
+  }
+  function fmtPlain(x) {
+    if (x === null || x === undefined || isNaN(x)) return "--";
+    return x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  }
+
+  // Exposed for automated verification.
+  window.RiskCalc = { compute: compute, fmtMoney: fmtMoney, fmtPrice: fmtPrice, fmtUnits: fmtUnits };
+
+  // ---- Page wiring ----
+  function $(id) { return document.getElementById(id); }
+  var state = { direction: "Long" };
+
+  function readInputs() {
+    return {
+      direction: state.direction,
+      account: parseFloat($("account").value) || 0,
+      riskPct: parseFloat($("riskPct").value) || 0,
+      entry: parseFloat($("entry").value) || 0,
+      stop: parseFloat($("stop").value) || 0,
+      dailyLimit: parseFloat($("dailyLimit").value) || 0,
+      realized: parseFloat($("realized").value) || 0
+    };
+  }
+
+  function render() {
+    var r = compute(readInputs());
+
+    $("outSize").textContent = fmtUnits(r.size);
+    $("outRisk").textContent = fmtMoney(r.riskDollars);
+    $("outDist").textContent = r.stopValid ? fmtPrice(r.stopDist) : "--";
+    $("outValue").textContent = fmtMoney(r.value);
+    $("outR1").textContent = fmtPrice(r.r1);
+    $("outR2").textContent = fmtPrice(r.r2);
+    $("outR3").textContent = fmtPrice(r.r3);
+    $("outBuffer").textContent = fmtPrice(r.bufferPrice);
+    $("outBufferLeft").textContent = fmtMoney(r.bufferLeft);
+    $("outLosses").textContent = String(r.losses);
+    var check = $("outCheck");
+    check.textContent = r.bufferCheck;
+    check.className = "v " + (r.bufferCheck === "Risk fits buffer" ? "teal" : "red");
+
+    var box = $("statusBox");
+    box.className = "status " + r.statusKind;
+    var extra = "";
+    if (r.stopValid && r.riskOverDaily) extra = "The fuse trips before the stop — one loss uses the whole day.";
+    if (r.stopValid && r.usesLeverage && !r.riskOverDaily) extra = "The position is worth more than the account.";
+    box.innerHTML = "";
+    box.appendChild(document.createTextNode(r.status));
+    if (extra) {
+      var sub = document.createElement("span");
+      sub.className = "sub";
+      sub.textContent = extra;
+      box.appendChild(sub);
+    }
+
+    renderLadder(r);
+  }
+
+  function renderLadder(r) {
+    var ladder = $("ladder");
+    ladder.innerHTML = "";
+    if (!r.stopValid) {
+      ladder.innerHTML = '<p style="color:var(--faint);font-size:14px;padding:20px 4px;">Set a valid entry and stop to see the lines.</p>';
+      return;
+    }
+    var pts = [
+      { label: "+3R", price: r.r3, color: "#c9a45c" },
+      { label: "+2R", price: r.r2, color: "#f5b841" },
+      { label: "+1R", price: r.r1, color: "#f5b841" },
+      { label: "Entry", price: r.entry, color: "#35b89f" },
+      { label: "Stop", price: r.stop, color: "#ff6b6b" }
+    ];
+    if (r.bufferPrice !== null) {
+      pts.push({ label: "Daily limit", price: r.bufferPrice, color: "#f5b841", buffer: true });
+    }
+    var prices = pts.map(function (p) { return p.price; });
+    var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+    var pad = (hi - lo) * 0.12 || 1;
+    lo -= pad; hi += pad;
+    pts.sort(function (a, b) { return b.price - a.price; });
+    pts.forEach(function (p) {
+      var pct = ((hi - p.price) / (hi - lo)) * 100;
+      var rule = document.createElement("div");
+      rule.className = "rule" + (p.buffer ? " buffer" : "");
+      rule.style.top = pct + "%";
+      ladder.appendChild(rule);
+      var mark = document.createElement("div");
+      mark.className = "mark";
+      mark.style.top = pct + "%";
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = p.color;
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = p.label;
+      var price = document.createElement("span");
+      price.className = "price";
+      price.textContent = fmtPlain(p.price);
+      mark.appendChild(dot); mark.appendChild(tag); mark.appendChild(price);
+      ladder.appendChild(mark);
+    });
+  }
+
+  function setDirection(dir) {
+    state.direction = dir;
+    $("dirLong").classList.toggle("active", dir === "Long");
+    $("dirShort").classList.toggle("active", dir === "Short");
+    render();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    ["account", "riskPct", "entry", "stop", "dailyLimit", "realized"].forEach(function (id) {
+      $(id).addEventListener("input", render);
+    });
+    $("dirLong").addEventListener("click", function () { setDirection("Long"); });
+    $("dirShort").addEventListener("click", function () { setDirection("Short"); });
+    $("loadExample").addEventListener("click", function () {
+      setDirection("Long");
+      $("account").value = "5000";
+      $("riskPct").value = "1";
+      $("entry").value = "100";
+      $("stop").value = "98";
+      $("dailyLimit").value = "100";
+      $("realized").value = "0";
+      render();
+    });
+    $("clearBtn").addEventListener("click", function () {
+      ["account", "riskPct", "entry", "stop", "dailyLimit", "realized"].forEach(function (id) {
+        $(id).value = "";
+      });
+      render();
+    });
+    render();
+  });
+})();
+</script>
+</body>
+</html>
